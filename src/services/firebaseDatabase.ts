@@ -48,6 +48,7 @@ export type ChatMessage = {
   counterpartEmail: string;
   counterpartUid: string;
   counterpartAccountKey: string;
+  reactions?: Record<string, string>; // accountKey -> emoji
 };
 
 export type ChatContact = {
@@ -382,7 +383,22 @@ const normalizeChatMessage = (id: string, raw: Record<string, unknown>): ChatMes
     counterpartEmail: normalizeEmail(raw.counterpartEmail),
     counterpartUid: String(raw.counterpartUid || '').trim(),
     counterpartAccountKey: String(raw.counterpartAccountKey || getChatAccountKey(String(raw.counterpartEmail || ''), String(raw.counterpartUid || ''))).trim().toLowerCase(),
+    reactions: (raw.reactions as Record<string, string>) || {},
   };
+};
+// Set a reaction for a message (accountKey -> emoji)
+export const setChatReaction = async (
+  messageId: string,
+  accountKey: string,
+  emoji: string
+): Promise<void> => {
+  const messageRef = ref(database, `messages/${messageId}/reactions/${accountKey}`);
+  if (emoji) {
+    await set(messageRef, emoji);
+  } else {
+    // Remove reaction if empty
+    await set(messageRef, null);
+  }
 };
 
 export const subscribeToConversationMessages = (
